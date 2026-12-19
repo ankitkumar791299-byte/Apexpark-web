@@ -51,11 +51,6 @@
             <span class="meter-val" id="fuel-pct">100%</span>
           </div>
         </div>
-
-        <div class="minimap-wrap">
-          <canvas id="minimap-canvas" width="108" height="108"></canvas>
-          <span class="minimap-badge" id="district-badge">DOWNTOWN</span>
-        </div>
       </div>
 
       <!-- Top-center: Turn signals, objective pill & parking alignment meter -->
@@ -121,7 +116,13 @@
       </div>
     </div>
 
-    <!-- Bottom-left: 900-degree Steering Wheel inside invisible 230dp hit zone -->
+    <!-- Circular GPS Mini-Map positioned neatly above the bottom-left wheel -->
+    <div class="minimap-wrap" id="minimap-wrap">
+      <canvas id="minimap-canvas" width="116" height="116"></canvas>
+      <span class="minimap-badge" id="district-badge">DOWNTOWN</span>
+    </div>
+
+    <!-- Bottom-left: Large Dr. Driving 900-degree Steering Wheel with 135% touch hit zone -->
     <div class="wheel-anchor">
       <div class="degree-bar">
         <div class="degree-badge" id="degree-badge">0°</div>
@@ -129,43 +130,65 @@
       </div>
 
       <div class="wheel-hit-zone" id="wheel-hit-zone" aria-label="Steering wheel">
-        <svg class="turn-arc" viewBox="0 0 200 200">
-          <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" />
-          <circle id="turn-arc-right" cx="100" cy="100" r="93" fill="none" stroke="#14b8a6" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 600" transform="rotate(-90 100 100)" />
-          <circle id="turn-arc-left" cx="100" cy="100" r="93" fill="none" stroke="#ff5722" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 600" transform="translate(200 0) scale(-1 1) rotate(-90 100 100)" />
+        <svg class="turn-arc" viewBox="0 0 216 216">
+          <circle cx="108" cy="108" r="102" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3.5" />
+          <circle id="turn-arc-right" cx="108" cy="108" r="102" fill="none" stroke="#14b8a6" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 660" transform="rotate(-90 108 108)" />
+          <circle id="turn-arc-left" cx="108" cy="108" r="102" fill="none" stroke="#ff5722" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 660" transform="translate(216 0) scale(-1 1) rotate(-90 108 108)" />
         </svg>
 
         <div class="wheel-visual" id="wheel-visual">
           <svg viewBox="0 0 200 200">
             <defs>
               <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#334155" />
-                <stop offset="50%" stop-color="#1e293b" />
+                <stop offset="0%" stop-color="#475569" />
+                <stop offset="48%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#090f1d" />
+              </linearGradient>
+              <linearGradient id="gripGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#64748b" />
+                <stop offset="50%" stop-color="#334155" />
                 <stop offset="100%" stop-color="#0f172a" />
               </linearGradient>
               <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="0%" stop-color="#f1f5f9" />
                 <stop offset="100%" stop-color="#94a3b8" />
               </linearGradient>
             </defs>
-            <circle cx="100" cy="100" r="82" fill="none" stroke="url(#rimGrad)" stroke-width="22" />
-            <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
-            <circle cx="100" cy="100" r="71" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
-            <path d="M 19 82 A 82 82 0 0 0 19 118" fill="none" stroke="#475569" stroke-width="20" stroke-linecap="round" opacity="0.55" />
-            <path d="M 181 82 A 82 82 0 0 1 181 118" fill="none" stroke="#475569" stroke-width="20" stroke-linecap="round" opacity="0.55" />
-            <line x1="100" y1="168" x2="100" y2="177" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
-            <line x1="23" y1="100" x2="32" y2="100" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
-            <line x1="168" y1="100" x2="177" y2="100" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
-            <rect x="93" y="6" width="14" height="24" rx="3" fill="#ff5722" stroke="#ffffff" stroke-width="1.6" />
-            <path d="M 28 96 L 76 92 L 78 112 L 31 112 Z" fill="url(#spokeGrad)" />
-            <path d="M 172 96 L 124 92 L 122 112 L 169 112 Z" fill="url(#spokeGrad)" />
-            <path d="M 88 122 L 112 122 L 115 174 L 85 174 Z" fill="url(#spokeGrad)" />
-            <polygon points="44,101 66,99 66,107 46,107" fill="#0f172a" />
-            <polygon points="156,101 134,99 134,107 154,107" fill="#0f172a" />
-            <polygon points="94,132 106,132 107,164 93,164" fill="#0f172a" />
-            <circle cx="100" cy="100" r="28" fill="#1e293b" stroke="#cbd5e1" stroke-width="3" />
-            <circle cx="100" cy="100" r="14" fill="#facc15" />
-            <circle cx="100" cy="100" r="6" fill="#0f172a" />
+            <!-- Outer dark rim ring (thick Dr. Driving profile) -->
+            <circle cx="100" cy="100" r="80" fill="none" stroke="url(#rimGrad)" stroke-width="28" />
+            <!-- High-contrast outer & inner rim bevel highlights -->
+            <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2" />
+            <circle cx="100" cy="100" r="66" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.6" />
+            <!-- Bold 9-and-3 leather grip bolsters with crisp contrast borders -->
+            <path d="M 27 66 A 80 80 0 0 0 27 134" fill="none" stroke="#0f172a" stroke-width="31" stroke-linecap="round" />
+            <path d="M 27 66 A 80 80 0 0 0 27 134" fill="none" stroke="url(#gripGrad)" stroke-width="25" stroke-linecap="round" />
+            <path d="M 173 66 A 80 80 0 0 1 173 134" fill="none" stroke="#0f172a" stroke-width="31" stroke-linecap="round" />
+            <path d="M 173 66 A 80 80 0 0 1 173 134" fill="none" stroke="url(#gripGrad)" stroke-width="25" stroke-linecap="round" />
+            <!-- Subtle tactile grip ribs on left & right bolsters -->
+            <line x1="12" y1="84" x2="29" y2="87" stroke="rgba(255,255,255,0.36)" stroke-width="2" stroke-linecap="round" />
+            <line x1="10" y1="100" x2="28" y2="100" stroke="rgba(255,255,255,0.48)" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="12" y1="116" x2="29" y2="113" stroke="rgba(255,255,255,0.36)" stroke-width="2" stroke-linecap="round" />
+            <line x1="188" y1="84" x2="171" y2="87" stroke="rgba(255,255,255,0.36)" stroke-width="2" stroke-linecap="round" />
+            <line x1="190" y1="100" x2="172" y2="100" stroke="rgba(255,255,255,0.48)" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="188" y1="116" x2="171" y2="113" stroke="rgba(255,255,255,0.36)" stroke-width="2" stroke-linecap="round" />
+            <!-- Precision reference ticks at 6 o'clock and +/-45 deg -->
+            <line x1="100" y1="168" x2="100" y2="180" stroke="rgba(255,255,255,0.65)" stroke-width="3" stroke-linecap="round" />
+            <line x1="50" y1="36" x2="56" y2="43" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="150" y1="36" x2="144" y2="43" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round" />
+            <!-- Brushed aluminum 3-spoke core -->
+            <path d="M 32 94 L 76 90 L 78 112 L 34 114 Z" fill="url(#spokeGrad)" />
+            <path d="M 168 94 L 124 90 L 122 112 L 166 114 Z" fill="url(#spokeGrad)" />
+            <path d="M 86 122 L 114 122 L 117 170 L 83 170 Z" fill="url(#spokeGrad)" />
+            <polygon points="46,99 66,97 66,107 48,107" fill="#0f172a" />
+            <polygon points="154,99 134,97 134,107 152,107" fill="#0f172a" />
+            <polygon points="93,131 107,131 108,160 92,160" fill="#0f172a" />
+            <!-- Bold 12-o'clock top center stripe spanning full rim thickness -->
+            <rect x="90" y="4" width="20" height="32" rx="4" fill="#ff5722" stroke="#ffffff" stroke-width="2.2" />
+            <line x1="100" y1="7" x2="100" y2="33" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round" />
+            <!-- Center horn boss -->
+            <circle cx="100" cy="100" r="29" fill="#0f172a" stroke="#e2e8f0" stroke-width="3.2" />
+            <circle cx="100" cy="100" r="15" fill="#facc15" />
+            <circle cx="100" cy="100" r="6.5" fill="#0f172a" />
           </svg>
         </div>
       </div>

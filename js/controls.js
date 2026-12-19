@@ -100,12 +100,12 @@
         // Always update prevPointerAngle so leaving the hub dead-radius never spikes
         this.prevPointerAngle = angle;
 
-        // Dead-radius protection: ignore below 24 px, smoothstep blend 24..46 px
+        // Dead-radius protection: ignore below 8 px, smoothstep blend 8..16 px
         let weight = 1.0;
-        if (r < 24) {
+        if (r < 8) {
           weight = 0.0;
-        } else if (r < 46) {
-          const t = (r - 24) / (46 - 24);
+        } else if (r < 16) {
+          const t = (r - 8) / (16 - 8);
           weight = t * t * (3 - 2 * t);
         }
 

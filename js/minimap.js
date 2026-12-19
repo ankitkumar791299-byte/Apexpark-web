@@ -125,10 +125,12 @@
       ctx.stroke();
       ctx.restore();
 
-      // Subtle compass rim ring
-      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      // Subtle circular compass rim ring
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, w - 2, h - 2);
+      ctx.beginPath();
+      ctx.arc(cx, cy, cx - 1, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 

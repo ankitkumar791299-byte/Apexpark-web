@@ -28,11 +28,11 @@
     aeroDragCoeff: 0.00038,
     handbrakeDecel: 9.2, // m/s^2
     corneringStiffness: 11.5,
-    oneEuroMinCutoffHz: 3.2,
-    oneEuroBeta: 0.045,
+    oneEuroMinCutoffHz: 7.5,
+    oneEuroBeta: 0.08,
     oneEuroDCutoffHz: 1.0,
-    steerDeadzoneDeg: 1.5,
-    frontServoRateRadPerSec: 14.0,
+    steerDeadzoneDeg: 0.0,
+    frontServoRateRadPerSec: 26.0,
     maxLockCushionDeg: 4.0,
     tickIntervalDeg: 90,
     tickHysteresisDeg: 6
@@ -110,14 +110,12 @@
     return r / (r + 1.0);
   }
 
-  // Continuous 1.5 deg center deadzone + progressive 900-degree steering curve
+  // Zero center deadzone + responsive concave on-center 900-degree steering curve
   function progressiveSteerCurve(wheelAngleDeg) {
     const u = clamp(wheelAngleDeg / VEHICLE_SPEC.maxWheelDeg, -1, 1);
     const absU = Math.abs(u);
-    const dzU = VEHICLE_SPEC.steerDeadzoneDeg / VEHICLE_SPEC.maxWheelDeg;
-    if (absU <= dzU) return 0;
-    const rescaled = (absU - dzU) / (1.0 - dzU);
-    return Math.sign(u) * (0.38 * rescaled + 0.62 * Math.pow(rescaled, 1.85));
+    if (absU === 0) return 0;
+    return Math.sign(u) * (0.55 * Math.pow(absU, 0.62) + 0.45 * absU);
   }
 
   class VehiclePhysics {
@@ -294,7 +292,7 @@
         if (Math.abs(this.lockCushionDeg) < 0.02) this.lockCushionDeg = 0;
       }
 
-      // 2. Adaptive One-Euro filter (minCutoff = 3.2 Hz steady, beta = 0.045 fast spins)
+      // 2. Adaptive One-Euro filter (minCutoff = 7.5 Hz near center, beta = 0.08 fast spins)
       const aD = smoothingFactor(dt, VEHICLE_SPEC.oneEuroDCutoffHz);
       const rawDx = (this.wheelAngleDeg - this._oneEuroPrevX) / dt;
       this._oneEuroDxHat += aD * (rawDx - this._oneEuroDxHat);
@@ -303,10 +301,10 @@
       this.wheelFilteredDeg += aX * (this.wheelAngleDeg - this.wheelFilteredDeg);
       this._oneEuroPrevX = this.wheelAngleDeg;
 
-      // 3. Progressive curve + 14 rad/s front-wheel steering servo
+      // 3. Concave on-center curve + 26 rad/s front-wheel steering servo
       this.steerNorm = progressiveSteerCurve(this.wheelFilteredDeg);
       const speedAbs = speedAbsNow;
-      const speedSteerScale = 1.0 / (1.0 + 0.018 * speedAbs * speedAbs);
+      const speedSteerScale = Math.max(0.42, 1.0 / (1.0 + 0.0028 * speedAbs * speedAbs));
       const targetSteerRad = this.steerNorm * VEHICLE_SPEC.maxFrontSteerRad * speedSteerScale;
       const prevSteerRad = this.effectiveSteerRad;
       const maxServoStep = VEHICLE_SPEC.frontServoRateRadPerSec * dt;
@@ -407,14 +405,7 @@
       const turnInLead = clamp(frontSteerRate * 0.045, -0.09, 0.09) * clamp(absActiveSpeed / 6.0, 0.0, 1.0);
       const steeredAngle = clamp(this.effectiveSteerRad + turnInLead, -VEHICLE_SPEC.maxFrontSteerRad, VEHICLE_SPEC.maxFrontSteerRad);
       const omegaTarget = (this.signedSpeed / VEHICLE_SPEC.wheelbase) * Math.tan(steeredAngle);
-      const gripScale = this.handbrake ? 1.18 : brakingActive ? 0.92 : 1.0;
-      const yawBlend = clamp(VEHICLE_SPEC.corneringStiffness * gripScale * dt, 0, 1);
-
-      if (absActiveSpeed < 3.5) {
-        this.omega = omegaTarget * (this.handbrake ? 1.15 : 1.0);
-      } else {
-        this.omega += (omegaTarget - this.omega) * yawBlend;
-      }
+      this.omega = omegaTarget * (this.handbrake ? 1.15 : 1.0);
 
       this.yaw -= this.omega * dt;
 
