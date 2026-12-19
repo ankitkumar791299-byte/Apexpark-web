@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Apex Park" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>Apex Park</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="impact-flash"></div>
+  <div id="toast"></div>
+
+  <!-- Cockpit / Hood frame shown only in Cockpit camera mode -->
+  <div id="cockpit-frame">
+    <div class="cockpit-mirror"></div>
+    <div class="cockpit-pillar-left"></div>
+    <div class="cockpit-pillar-right"></div>
+    <div class="cockpit-dash-strip"></div>
+  </div>
+
+  <!-- In-Game Driving HUD -->
+  <div id="hud" class="menu-mode">
+    <div class="top-hud">
+      <!-- Top-left: Mission metrics + Real-time GPS Mini-Map -->
+      <div class="left-hud-stack">
+        <div class="hud-card mission-panel">
+          <div class="mission-header">
+            <span class="mission-chip" id="mission-chip">PARK 1/3</span>
+            <span class="coin-pill"><span class="coin-dot"></span><span id="hud-coins">60</span></span>
+          </div>
+          <div class="mission-subrow">
+            <div class="mission-title" id="mission-title">Straight Pull-In</div>
+            <div class="mission-timer" id="mission-timer">00:00.0</div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Hull</span>
+            <div class="meter-track"><div class="meter-fill damage-fill" id="damage-fill"></div></div>
+            <span class="meter-val" id="damage-pct">100%</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-label">Fuel</span>
+            <div class="meter-track"><div class="meter-fill fuel-fill" id="fuel-fill"></div></div>
+            <span class="meter-val" id="fuel-pct">100%</span>
+          </div>
+        </div>
+
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="108" height="108"></canvas>
+          <span class="minimap-badge" id="district-badge">DOWNTOWN</span>
+        </div>
+      </div>
+
+      <!-- Top-center: Turn signals, objective pill & parking alignment meter -->
+      <div class="center-hud">
+        <div class="signal-bar">
+          <button class="blinker-btn" id="btn-blink-l" type="button" aria-label="Left turn signal">◀</button>
+          <div class="objective-pill" id="objective-pill">ALIGN IN P BAY</div>
+          <button class="blinker-btn" id="btn-blink-r" type="button" aria-label="Right turn signal">▶</button>
+        </div>
+        <div class="park-status" id="park-status">
+          <span class="park-status-text" id="park-status-text">PULL INTO BAY</span>
+          <div class="park-progress-track"><div class="park-progress-fill" id="park-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Top-right: Speedometer, active gear, Camera, Reset, Home, Mute -->
+      <div class="telemetry-group">
+        <div class="hud-card speed-panel">
+          <div class="speed-readout">
+            <span class="speed-value" id="speed-value">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+          <div class="gear-badge" id="gear-badge">D</div>
+        </div>
+
+        <button class="car-toggle-btn" id="btn-car-switch" type="button" aria-label="Switch car model">
+          <span class="car-toggle-kicker">CAR</span>
+          <span class="car-toggle-val" id="car-switch-label">HATCH</span>
+        </button>
+
+        <button class="icon-btn" id="btn-cam" type="button" aria-label="Switch camera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btn-reset" type="button" aria-label="Restart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btn-home" type="button" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Toggle sound">
+          <svg id="mute-icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="mute-icon-off" style="display:none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom-left: 900-degree Steering Wheel inside invisible 230dp hit zone -->
+    <div class="wheel-anchor">
+      <div class="degree-bar">
+        <div class="degree-badge" id="degree-badge">0°</div>
+        <button class="degree-toggle" id="degree-toggle" type="button" aria-label="Toggle degree readout">°</button>
+      </div>
+
+      <div class="wheel-hit-zone" id="wheel-hit-zone" aria-label="Steering wheel">
+        <svg class="turn-arc" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="93" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3.5" />
+          <circle id="turn-arc-right" cx="100" cy="100" r="93" fill="none" stroke="#14b8a6" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 600" transform="rotate(-90 100 100)" />
+          <circle id="turn-arc-left" cx="100" cy="100" r="93" fill="none" stroke="#ff5722" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 600" transform="translate(200 0) scale(-1 1) rotate(-90 100 100)" />
+        </svg>
+
+        <div class="wheel-visual" id="wheel-visual">
+          <svg viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="50%" stop-color="#1e293b" />
+                <stop offset="100%" stop-color="#0f172a" />
+              </linearGradient>
+              <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="100%" stop-color="#94a3b8" />
+              </linearGradient>
+            </defs>
+            <circle cx="100" cy="100" r="82" fill="none" stroke="url(#rimGrad)" stroke-width="22" />
+            <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+            <circle cx="100" cy="100" r="71" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+            <path d="M 19 82 A 82 82 0 0 0 19 118" fill="none" stroke="#475569" stroke-width="20" stroke-linecap="round" opacity="0.55" />
+            <path d="M 181 82 A 82 82 0 0 1 181 118" fill="none" stroke="#475569" stroke-width="20" stroke-linecap="round" opacity="0.55" />
+            <line x1="100" y1="168" x2="100" y2="177" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="23" y1="100" x2="32" y2="100" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="168" y1="100" x2="177" y2="100" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
+            <rect x="93" y="6" width="14" height="24" rx="3" fill="#ff5722" stroke="#ffffff" stroke-width="1.6" />
+            <path d="M 28 96 L 76 92 L 78 112 L 31 112 Z" fill="url(#spokeGrad)" />
+            <path d="M 172 96 L 124 92 L 122 112 L 169 112 Z" fill="url(#spokeGrad)" />
+            <path d="M 88 122 L 112 122 L 115 174 L 85 174 Z" fill="url(#spokeGrad)" />
+            <polygon points="44,101 66,99 66,107 46,107" fill="#0f172a" />
+            <polygon points="156,101 134,99 134,107 154,107" fill="#0f172a" />
+            <polygon points="94,132 106,132 107,164 93,164" fill="#0f172a" />
+            <circle cx="100" cy="100" r="28" fill="#1e293b" stroke="#cbd5e1" stroke-width="3" />
+            <circle cx="100" cy="100" r="14" fill="#facc15" />
+            <circle cx="100" cy="100" r="6" fill="#0f172a" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-right: Gears, Handbrake, Brake & Gas -->
+    <div class="controls-right">
+      <div class="drive-strip">
+        <button class="hb-btn" id="btn-handbrake" type="button" aria-label="Handbrake">HB</button>
+        <div class="gear-switch">
+          <button class="gear-btn active-d" id="gear-btn-d" type="button" aria-label="Drive gear">D</button>
+          <button class="gear-btn" id="gear-btn-r" type="button" aria-label="Reverse gear">R</button>
+        </div>
+      </div>
+      <div class="pedals-row">
+        <button class="pedal pedal-brake" id="pedal-brake" type="button" aria-label="Brake pedal">
+          <div class="pedal-grip"><div class="pedal-slot"></div><div class="pedal-slot"></div><div class="pedal-slot"></div></div>
+          <span class="pedal-label">BRAKE</span>
+        </button>
+        <button class="pedal pedal-gas" id="pedal-gas" type="button" aria-label="Gas pedal">
+          <div class="pedal-grip"><div class="pedal-slot"></div><div class="pedal-slot"></div><div class="pedal-slot"></div><div class="pedal-slot"></div><div class="pedal-slot"></div></div>
+          <span class="pedal-label">GAS</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dr. Driving style Home Overlay over live sunlit 3D city -->
+  <div id="home-overlay">
+    <div class="home-top">
+      <div class="brand-mark">
+        <span class="brand-badge">DR</span>
+        <span class="brand-title">Apex Park</span>
+      </div>
+      <div class="home-top-right">
+        <div class="wallet-pill"><span class="coin-dot"></span><span id="wallet-total">60</span></div>
+        <button class="btn" id="btn-open-garage" type="button">Garage</button>
+      </div>
+    </div>
+
+    <div class="home-bottom">
+      <div class="mode-grid">
+        <button class="mode-tile active" data-mode="parking" type="button">
+          <span class="mode-icon parking">P</span>
+          <span class="mode-name">Parking</span>
+          <span class="mode-sub">3 Bays</span>
+        </button>
+        <button class="mode-tile" data-mode="highway" type="button">
+          <span class="mode-icon highway">H</span>
+          <span class="mode-name">Highway</span>
+          <span class="mode-sub">420m Traffic</span>
+        </button>
+        <button class="mode-tile" data-mode="fuel" type="button">
+          <span class="mode-icon fuel">F</span>
+          <span class="mode-name">Fuel</span>
+          <span class="mode-sub">Eco Drive</span>
+        </button>
+        <button class="mode-tile" data-mode="speed" type="button">
+          <span class="mode-icon speed">S</span>
+          <span class="mode-name">Speed</span>
+          <span class="mode-sub">110+ km/h</span>
+        </button>
+        <button class="mode-tile" data-mode="free" type="button">
+          <span class="mode-icon free">∞</span>
+          <span class="mode-name">Free</span>
+          <span class="mode-sub">1.2km Map</span>
+        </button>
+      </div>
+
+      <div class="home-actions">
+        <div class="car-chip">
+          <span class="car-swatch" id="active-car-swatch" style="background:#facc15;"></span>
+          <span id="active-car-name">Metro Taxi</span>
+        </div>
+        <button class="btn-play-big" id="btn-play" type="button">PLAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div class="overlay-backdrop" id="result-modal">
+    <div class="modal-card">
+      <div class="modal-title" id="result-title">Mission Clear!</div>
+      <div class="modal-subtitle" id="result-sub">Great driving!</div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-val" id="res-time">00:00.0</div><div class="stat-lbl">Time</div></div>
+        <div class="stat-box"><div class="stat-val gold" id="res-coins">+0</div><div class="stat-lbl">Coins</div></div>
+        <div class="stat-box"><div class="stat-val" id="res-hull">100%</div><div class="stat-lbl">Hull</div></div>
+        <div class="stat-box"><div class="stat-val" id="res-best">—</div><div class="stat-lbl">Best</div></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btn-res-menu" type="button">Menu</button>
+        <button class="btn" id="btn-res-retry" type="button">Retry</button>
+        <button class="btn btn-primary" id="btn-res-next" type="button">Next Bay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garage Modal -->
+  <div class="overlay-backdrop" id="garage-modal">
+    <div class="modal-card">
+      <div class="modal-title">Garage</div>
+      <div class="modal-subtitle">Collect coins in every mode to unlock faster and tougher cars.</div>
+      <div class="garage-grid" id="garage-grid"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-close-garage" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/GLTFLoader.js"></script>
+  <script src="./js/textures.js"></script>
+  <script src="./js/effects.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/city_map.js"></script>
+  <script src="./js/minimap.js"></script>
+  <script src="./js/glb_car.js"></script>
+  <script src="./js/world.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/controls.js"></script>
+  <script src="./js/game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
